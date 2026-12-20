@@ -3,6 +3,10 @@
 # 读取方：.tools/sync-worktree-workspace.py（着陆卡 card_rules 渲染 + flow 校验）。
 # 各仓「用哪条 flow + 开发分支」的登记表与 AI 判定规则见 reference/branch-flows.md（人类主写）。
 #
+# 怎么选流（判据 = 需求的上线确定性）：
+# - 已定档上线、走迭代集成节奏 → centralized / gitflow（基座与远端都指向集成/开发分支，审核通过即直推）
+# - 需求前期先开发、上线档期待定，或开发前预判有风险需评审留痕 → mr-review
+#
 # 扩展约定：新增一种 flow = 在 flows: 下加条目即可，生成器通用渲染，无需改脚本。
 # card_rules 支持 {task} 占位（渲染时替换为任务 id），其余花括号按字面保留。
 
@@ -25,4 +29,14 @@ flows:
     review_gate: true
     card_rules: |
       推送：git push origin HEAD:feature/{task}
-      创建 MR/PR → 评审通过后合入开发分支
+      基座同步两阶段：feature 未推远端 → git fetch origin && git rebase origin/<开发分支>；已推远端（含已开 MR）只能 git fetch origin && git merge origin/<开发分支>（merge 基座进 feature，保已评审 commit 哈希稳定，推送仍 FF）——禁 rebase 重写已推历史、禁 force
+      创建 MR/PR → 评审通过后合入开发分支（合入是评审通过后的独立授权动作，不随 feature 推送授权附带生效——主分支绝对禁推见 AGENTS 安全红线）
+  gitflow:
+    name: gitflow（经典：develop 集成 + master 发版）
+    description: 经典 gitflow——集成分支持续存在，feature 审核通过后直推集成分支，主分支随发版由集成分支整体合并；完全审核通过前不推送
+    remote_feature: false
+    review_gate: true
+    card_rules: |
+      本地分支名 ≠ 远端合并目标（集成分支）：同步基座 git fetch origin && git rebase origin/<集成分支>
+      完全审核通过前不推送——审核通过后 git push origin HEAD:<集成分支>（ff-only，禁裸 push），feature 分支不单独推送
+      主分支随发版由集成分支整体合并，不开单独 feature MR（主分支写入须操作者显式授权——AGENTS 安全红线）

@@ -1,6 +1,6 @@
 ---
 created-at: 2026-08-29
-updated-at: 2026-08-29
+updated-at: 2026-11-29
 type: 主题定义（visual-themes）
 ---
 
@@ -16,7 +16,7 @@ type: 主题定义（visual-themes）
   --surface: #111a15;
   --elevated: #16221b;
   --text: #c8f2cf;
-  --muted: #5f7a68;
+  --muted: #6b8a77;
   --border: #1f3a2b;
   --accent: #4ade80;
   --prompt: #22d3ee;

@@ -34,7 +34,7 @@ scoop install ripgrep     # Windows（已装，15.1.0）
 rg 默认比 grep「干净」，但会**静默跳过**两类内容，普查时易漏：
 
 1. **`.gitignore` 忽略的文件**：本工作区 `src/` 下若干 clone 进来的独立仓库被父 `.gitignore` 排除，rg 默认不搜（源仓实测：默认命中 vs `--no-ignore` 命中差可达两成以上）。
-2. **`.` 开头的隐藏文件/目录**：如 `.claude/`、`.config/`——**rg 默认跳过隐藏目录**（源仓实测搜 git 相关内容，grep 与 rg 的差行全在 `.claude/skills/` 下）。
+2. **`.` 开头的隐藏文件/目录**：如 `.claude/`、`.config/`——**rg 默认跳过隐藏目录**（源仓实测搜 git 相关内容，grep 与 rg 的差行全在 `.claude/skills/` 下）。两点补充：**显式把目录作为路径参数给出可破**（`rg <pattern> .agents` 正常搜）——怀疑漏扫时对目标目录单独跑一次，先排除扫描面问题再下「不存在」结论；全仓引用点枚举与「无 X 引用」类负向结论，根级 rg 一轮不作数，必以 `grep -rn` 或 `rg --hidden` 交叉兜底，两源零命中才算穷尽。
 
 → **穷尽搜索（找仓库/线索普查）**用 `rg -uu`（跨 ignore + 隐藏），或更彻底 `rg -uuu`（再含二进制）。`-u` 递进：`-u`=不忽略 gitignore，`-uu`=再含隐藏，`-uuu`=再含二进制。
 

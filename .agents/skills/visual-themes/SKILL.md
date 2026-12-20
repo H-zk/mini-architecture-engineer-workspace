@@ -12,7 +12,7 @@ triggers:
   - 换主题
   - 用某主题
   - 改造既有 HTML 的视觉风格
-updated-at: 2026-08-30
+updated-at: 2026-11-29
 ---
 
 # visual-themes（HTML 可视化多主题库）
@@ -57,3 +57,5 @@ updated-at: 2026-08-30
 1. `references/` 按模板新增 `<主题名>.md`（tokens CSS 块 + 字体栈 + 组件要点 + 图表色板 + 注意事项）；
 2. 本文件目录表加一行（明暗/气质/场景三列说清）；
 3. 主题文件 frontmatter 标 `created-at`/`updated-at`；新主题色值有来源的注明来源。
+4. **色值改动后跑对比度回归**：用对比度校验脚本（外部 skill 仓 `github.com/plugin87/ux-ui-agent-skills`，经操作者授权 temp 召回，纯标准库零网络）——按脚本的 12 槽映射构造 DTCG JSON，跑 `scripts/validate_contrast.py`，required 项全部通过 AA 4.5:1 才收（判例：terminal `--muted #5f7a68` 在 `--bg` 上 4.03:1，不达标）。
+   - 主题变量对应的槽位取值：`text.primary` 取 `--text`；`secondary`/`tertiary` 取 `--muted`；`link`/`action.primary` 取 `--accent`；`on-action` 取与 accent 对比度高的一侧；`surface.page` 取 `--bg`，`card` 取 `--elevated`，`raised` 取 `--surface`；`border.strong` 取 `--muted`，`default` 取 `--border`。

@@ -1,7 +1,7 @@
 ---
 name: repo-maintenance
 description: 仓库维护标准流程。当用户要求同步 src/ 仓库、clone 新仓库、发现活跃仓库、迁移 origin 或仓库对账时加载。覆盖对账/同步/发现/clone/迁移五个独立且显式授权的阶段；工具脚本与内网主机按【模板占位】接入后启用。
-updated-at: 2026-08-30
+updated-at: 2026-11-29
 triggers:
   - 仓库同步
   - clone 仓库
@@ -54,6 +54,14 @@ python .tools/sync-repos.py --apply
 
 协议：**预检全有或全无** → ls-remote 确认远端默认分支 → fetch → merge --ff-only。移除 stash/reset/pull。dirty/detached/错分支/origin 异常阻断整批。运行期失败停止后续不回滚，幂等重跑。
 
+配套脚本落地后，预检被拦时按下列协议处置：
+
+- **两口径的差集就是阻断面**：dry-run 对账只查 dirty，apply 预检还查 HEAD 附着态与分支一致性——dry-run 绿不代表 apply 可跑。
+- **先全扫后重跑**：本地遍历 `src/*/*/.git` 一次拿全异常仓（`branch --show-current` 标记非常规分支），不在逐仓重试里反复被拦。
+- **非常规分支名可能本身就是远端默认**：先 `ls-remote --symref origin HEAD` 判真默认分支再动手，不把正常仓当异常修。
+- **工作树干净才 checkout**：`status --porcelain` 输出为空才动分支，有脏改动停下问操作者，不自动 stash。
+- **零提交的残缺仓不修**：默认分支零提交的克隆残缺仓，经操作者确认后在 `reference/repos.md` 标「不同步」，摘出同步集合。
+
 ### ③ 发现
 
 ```bash
@@ -104,7 +112,7 @@ python .tools/migrate-origins.py --apply-origin    # 本地 origin set-url（仅
 
 ## Verify
 
-- 同步/迁移后跑 `python .tools/sync-repos.py --check-only`，确认对账无误。
+- 同步/迁移后跑 `python .tools/sync-repos.py --check-only`，确认对账无误；配套脚本落地后的收口口径 = 三方对数：「两边都有」「排除（标不同步）」「待 clone」三类计数之和与 `reference/repos.md` 登记总数对得上。
 - clone 后跑 `python .tools/workspace-check.py --section repos`，确认无未登记仓库 error——`repos` 分区随五阶段配套脚本落地时同步扩展，**当前模板未内置（未落地前本条跳过，直接执行会 invalid choice 报错）**，见开头【模板占位】启用前提。
 - 全程不 commit/push（AI 编辑、人类提交）。
 

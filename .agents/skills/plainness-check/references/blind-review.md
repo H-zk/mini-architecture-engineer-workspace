@@ -1,12 +1,12 @@
 ---
 created-at: 2026-10-18
-updated-at: 2026-10-18
+updated-at: 2026-11-29
 type: 盲检配方（subAgent 独立复核 + 对照盲评）
 ---
 
 # 盲检配方（subAgent 独立复核 + 对照盲评）
 
-> plainness-check 第 7 步执行细则。两形态：单稿盲检（独立复核）与对照盲评（两版择优）。判据输入 = `.tools/plainness-lexicon.md`（词表十五类 + 结构层四判据 + 语域两档）。
+> plainness-check 第 7 步执行细则。两形态：单稿盲检（独立复核）与对照盲评（两版择优）。判据输入 = `.tools/plainness-lexicon.md`（词表全类——含后续增补类默认适用 + 结构层四判据 + 语域两档）。
 
 ## 一、单稿盲检（subAgent 独立复核）
 

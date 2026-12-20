@@ -8,6 +8,7 @@
 - 真实 ctx = 归一化 inputTokens（**已含** cacheReadTokens，两者再相加即双计——首测踩过）；
   归一化字段缺失时回退 Anthropic 式 input_tokens + cache_read/creation 相加。
 - 只读、只抽 usage 与长度字段，不打印任何会话正文（--breakdown 体积估算需按消息体计数，内容不外显——测量不得成为泄漏源/膨胀源）。
+- 会话体感线 ≈100K：超过后注意力稀释明显，主手段 = subAgent 隔离 + 换会话 + 抽取式读取（INDEX 行声明与此对齐）。
 - ZCode 特有数据源（工具无关边界）：rollout 路径变化或换工具时本脚本自然失效，报错即修。
 
 用法：

@@ -7,6 +7,8 @@
 # 安全：逐行解析 KEY=value（不 source 执行文件内容），只 export 变量，不打印 value；
 #       值含 ) ` $ 等特殊字符也不报错——比 `set -a; . file` 更健壮、更安全。
 # 优先级：先 .env（占位符/默认），后 .env.local（真实，覆盖）；空值跳过不覆盖。
+# 路径：按脚本自身位置定位仓根（.tools/env/ 上两级）——任意 cwd source 均可加载，
+#       防「cd 不在仓根 source → 静默零加载 → token 缺失假象」。
 _env_load_file() {
     [ -f "$1" ] || return 0
     while IFS= read -r _line || [ -n "$_line" ]; do
@@ -22,7 +24,8 @@ _env_load_file() {
         [ -n "$_k" ] && [ -n "$_v" ] && export "$_k=$_v"
     done < "$1"
 }
-_env_load_file .env
-_env_load_file .env.local
+_env_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+_env_load_file "$_env_root/.env"
+_env_load_file "$_env_root/.env.local"
 unset -f _env_load_file
-unset _line _k _v 2>/dev/null
+unset _line _k _v _env_root 2>/dev/null

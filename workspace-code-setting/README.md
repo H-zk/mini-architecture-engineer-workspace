@@ -1,6 +1,6 @@
 ---
 created-at: 2026-08-29
-updated-at: 2026-10-18
+updated-at: 2026-12-20
 type: worktree 工作区配置资产目录（单一真源；生成器 = .tools/sync-worktree-workspace.py）
 ---
 
@@ -20,6 +20,7 @@ type: worktree 工作区配置资产目录（单一真源；生成器 = .tools/s
 
 ## 设计约定
 
+- **生成器注入项（模板之外，机器相关）**：`git.ignoredRepositories: [<工作区根绝对路径>]`——彻底屏蔽主仓进任务窗口 SCM。`openRepositoryInParentFolders: "never"` 只阻止自动打开/询问，父仓仍被「停放」并进 SCM 列示视图，且会话窗口与 globalState 记忆（曾对父仓点过「是」）两条路径可绕过 never 直接打开；`ignoredRepositories` 在 git 扩展 `openRepository` 内先于上述全部分支短路（不开、不停放、不列示）。路径与仓库根做等值比较（Windows 大小写/斜杠不敏感），机器相关故由生成器现算注入、不进模板；换机/迁移后重跑 `--all` 即重新对齐。
 - **模板-数据分离**：生成器只做占位替换，脚本不内嵌文案——改着陆卡文案只改 `landing-card.md`，新增 flow 只在 yaml 加条目，均无需改脚本。
 - **模板集版本戳**：生成器写 `.code-workspace` 时计算本目录全部文件的模板集 hash 存入 `_templateHash` 字段（VS Code 忽略未知字段）——`--check` 据此检出落后任务，防模板漂移无声。
 - **分层刷新**：`--all` 全量重生成（模板/settings 变更后）；`--card-only` 只补/刷新着陆卡（保护手工雕琢过 folder/settings 的存量工作区）。
@@ -37,4 +38,4 @@ python .tools/sync-worktree-workspace.py --all                                  
 python .tools/sync-worktree-workspace.py --check                                    # 模板状态检测（落后提示）
 ```
 
-> provenance：目录机制基于 v1 sprint-20260827 提炼（tag c199e14），适配本区五类任务根目录与中性 settings；landing-card 正文沿用本区 reference 早期落地版本。
+> provenance：目录机制提炼自外部实战工作区的稳定版，适配本区四类任务根目录与中性 settings；landing-card 正文沿用本区 reference 早期落地版本。

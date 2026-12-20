@@ -25,7 +25,7 @@ triggers:
 ## Steps
 
 1. **场景与状态检测（三态分流 + 双道选择）**：`grep -rn "【模板占位" --include="*.md" .`（排除 archive/）对照 GUIDE §4 总表 → 未填落点清单；全填 → workspace-check 全量 `errors=0` + 操作者确认适配完成后置 `onboard-state: 已完成`（Gates 时点二），再进退役段。三态分流：
-   - **态一 · 新 clone 引导**（`待引导` + 占位未填）→ 进定调步，并请操作者选**双道**之一：**最小启动道** = 定调 + 只填两处核心占位（README 首行角色定位、AGENTS 首段业务领域）→ 跳到验证步（`#tech` 首跑）即算可用，其余占位后补（§4 总表即台账，grep 随时找回）；**完整道** = 后续步骤顺序走完。
+   - **态一 · 新 clone 引导**（`待引导` + 占位未填）→ 进定调步，并请操作者选**双道**之一：**最小启动道** = 定调 + 只填两处核心占位（README 首行角色定位、AGENTS 首段业务领域）→ 跳到验证步（`#research` 首跑）即算可用，其余占位后补（§4 总表即台账，grep 随时找回）；**完整道** = 后续步骤顺序走完。
    - **态二 · 增量接入**（`已完成/已跳过` + 新增信号：新业务仓 clone / 新工具接入 / 清点较 §4 总表漂移 / 换机重 clone）→ 只跑差集（清点出的新增占位 + 受影响引导段），不重跑定调与走查。
    - **态三 · 已就绪**（`已完成/已跳过` + 无新增信号）→ 不进入引导，说明判定后正常开工。
 2. **业务范围定调（快速业务化第一问）**：三选一——本工作区服务**某个业务** / 一条**产品线** / **公司全业务**？定调后续一切落填与组织建议：
@@ -37,8 +37,8 @@ triggers:
    - 环境：提示密钥单一真源 `.env.local`（AI 不读取、不代填，操作者自己编辑，见 `.tools/env/README.md`）；代码托管平台访问建议 **personal access token + 最小 scope（只读）起步**、credential helper 由操作者控制（红线见 AGENTS「安全红线」，规格见「工具安全」）；
    - 仓库：按定调的 namespace 方式起草 `reference/repos.md` 登记行（reference 人类主写——**预览逐条确认后**写入）；问是否当场 clone 进 `src/<namespace>/<repo>/`（clone 即授权 AI 工作）；提示分支约定可落 `reference/`（AGENTS「代码视图隔离」占位）。
 4. **剩余占位批量问答**：一次问齐——工作区角色定位与业务领域（按定调措辞）、工单/项目管理系统名（WORKFLOW §2.7）、首个迭代号 + 周期（retrospectives 节点锚，可跳过）、case 问题来源占位（工单 / 消息群等按实际渠道）——给出**落填预览**（文件 × 位置 × 新值），操作者确认后一次写入；`HUMAN.md` 的改动（§0.3 表）单独逐条确认（人类主写）。
-5. **任务接入走查**：按 GUIDE §2 五类顺序（tech → research → case → feat → workspace-optimize）逐类给接入建议，只展开操作者关心的；引导发首个 `#tech` 真问题。
-6. **验证（适配完成判据）**：`python .tools/workspace-check.py` 全量 `errors=0` + `#tech` 跑通产出 `answer.md` → 输出**适配摘要**（已填 / 后补 / 不适用三清单 + 首任务建议；最小启动道的后补项于此列全，§4 总表 + grep 天然找回不丢失）→ **置 AGENTS frontmatter `onboard-state: 已完成`**。
+5. **任务接入走查**：按 GUIDE §2 四类顺序（research → case → feat → workspace-optimize）逐类给接入建议，只展开操作者关心的；引导发首个 `#research` 真问题。
+6. **验证（适配完成判据）**：`python .tools/workspace-check.py` 全量 `errors=0` + `#research` 跑通产出 `report.md` → 输出**适配摘要**（已填 / 后补 / 不适用三清单 + 首任务建议；最小启动道的后补项于此列全，§4 总表 + grep 天然找回不丢失）→ **置 AGENTS frontmatter `onboard-state: 已完成`**。
 7. **退役段（操作者确认后执行）**：
    - GUIDE 缩为 ≤5 行存根：适配完成日期 + 一句「新手内容已消费完，日常入口如下」+ 指向 [README](../../../README.md)（入口与心智模型）/ [HUMAN](../../../HUMAN.md)（操作 SOP）/ skills [INDEX](../INDEX.md)（能力清单）；
    - 清理 § 锚引用：`grep -rn "GUIDE" --include="*.md"` 的存活命中里，指向 GUIDE § 小节的改为自包含表述或改指 HUMAN / skills INDEX（语义改写、不逐字节登记）；
@@ -51,7 +51,7 @@ triggers:
 
 - 密钥红线：`.env.local` 只加载不读取，**不代填任何密钥**；
 - `reference/`、`HUMAN.md` 写入须操作者显式确认（人类主写）；
-- `onboard-state` 改写仅两个时点：**明确跳过** → `已跳过`；**验证全过** → `已完成`（中途暂停不改状态，下次会话闸门会再唤起）；
+- `onboard-state` 改写仅两个时点：**时点一 · 明确跳过** → `已跳过`；**时点二 · 验证全过** → `已完成`（中途暂停不改状态，下次会话闸门会再唤起）；
 - 退役与 skill 自删均为**先问后动**的确认动作；删除类操作一律绝对路径。
 
 ## Outputs

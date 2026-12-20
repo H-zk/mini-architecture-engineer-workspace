@@ -14,6 +14,9 @@ temp/*
 .env.local
 .env.temp
 
+# 工具查询日志（消费验证数据源，本地保留不进 git）
+.tools/exp-lookup-queries.log
+
 # agent 工具本机配置（防误提交；密钥方案上不在配置放明文副本，见 .tools/env/README.md）
 .claude/settings.local.json
 .codex/config.toml

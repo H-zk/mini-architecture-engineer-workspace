@@ -3,7 +3,7 @@
 """
 test_workspace_check_alignment.py — INDEX 对齐 / README H1 / CURRENT 软上限回归测试
 
-背景（v1 吸收批次二直搬）：活跃任务漏登 INDEX = 任务对「先查索引」的会话不可见；
+背景（同步批次直搬）：活跃任务漏登 INDEX = 任务对「先查索引」的会话不可见；
 README 全员同名，H1 不记目录名无法定位；CURRENT 被过程明细挤爆则活状态失效。
 三项都是新机检分区，验证检出与豁免边界。用临时 fixture，不读真实工作区文件。
 """

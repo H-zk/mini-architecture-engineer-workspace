@@ -42,3 +42,5 @@
 | `/knowledge-refactor` | knowledge-base | 重构知识库结构 |
 | `/knowledge-check` | knowledge-base | 知识库健康检查 |
 | `/knowledge-evolve` | knowledge-base | 迭代 knowledge-base skill 自身 |
+
+> 消歧：`knowledge-*` 七件命令管理的是 `src/` 项目内知识库（各业务仓 AGENTS「知识库」节声明的项目级文档），与本工作区根 `notes/` 不同层，勿混。

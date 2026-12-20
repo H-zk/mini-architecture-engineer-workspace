@@ -1,6 +1,6 @@
 ---
 created-at: 2026-08-16
-updated-at: 2026-10-18
+updated-at: 2026-12-20
 owner: architecture-engineer-workspace
 type: 工作流变更日志（冷层，仅追溯时读）
 ---
@@ -10,6 +10,17 @@ type: 工作流变更日志（冷层，仅追溯时读）
 倒序排列，最新在上。版本与本日志按**任务**计：一个任务收尾时统一 bump 一次 `WORKFLOW.md` version 并在此追加一条（概括该任务全部工作流变更）；跨任务的独立小修可独立 bump + 一条（口径见 [WORKFLOW.md §8](./WORKFLOW.md)）。
 
 机制类条目**落笔即标成熟度三态**——**定型**（已验证、按现状执行）/ **试行**（带日落或复查判据的实验态）/ **退役**（声明下线、留档原因）；试验允许，但不许无声；盘点口径见 [retrospectives/README.md](./retrospectives/README.md) 第 5 项。
+
+## 2026-12-20（v0.3.0 → v0.4.0）
+
+v0.3.0 后第五批迭代（结构性大改进位 minor）：tech 咨询线退役、授权与收尾机制增密、执行流模板化与工具区扩容。本批四条主线：
+
+- **tech 咨询线退役（退役）**：`#tech` 标签、tech-consult skill 与 `tech/` 任务根整体下线，任务五类收敛四类；首跑验证标签改 `#research`；AGENTS/WORKFLOW/GUIDE/HUMAN/README/ARCHITECTURE/BACKLOG/VENDOR 及 workspace-check 任务数据结构同步销号（评审与终审轮补扫外围残留 21 处）。
+- **授权与收尾机制增密（定型）**：AGENTS 安全红线新增授权留痕三要素、写面实发类动作 dry-run 先行（配断点续跑）、push 请求附授权语句原文引用、外部系统解耦红线与敏感数据区；主分支禁推补「流内规则优先」；收尾两道门禁升三道（新增独立 subAgent 产物自查 `review-artifacts.md`）；ARCHITECTURE 度量六字段退役、改散文观察行 + 打标前移；BACKLOG 新增入口分层、总量护栏与「记信号」回声词；VENDOR 红旗清单与审查强度分级；HUMAN 新增 worktree 自助操作节。
+- **执行流 skills 增密（定型）**：feat-plan-research 重构（五问门禁收窄为首次主推送、注释治理四态时点分工、内联模板外置 references 六件）；case/research 各增收场载体清单（刻意分流）；workspace-ops 新增能力域与知识根扩展治理节 + skill 库进化扫描细则；grilling vendor 升级上游 v1.3.2（lock 同步）。
+- **工具区扩容（定型）**：新增 write-file.py（脚本化写文件唯一入口）、backlog-scan.py（候选 90 天超时扫描）、evals-bank.md（规则行为回归题库 11 题）、`.tools/README.md`（N13「概念-实体」对接规范）；workspace-check 新增 kbindex / selfverify 两分区（单测 98 项全过）；exp-lookup 查询日志零命中也记；load-env 双平台按脚本位置锚定仓根。
+
+> 本批经 workspace-review 统一评审收口：须修与应修 12 项、顺手项 9 项随修复轮销号；机制观察 4 项登记 BACKLOG（B44-B47）；BACKLOG 候选 43（backlog 计数告警）随 `.tools/backlog-scan.py`（活候选计数 + 90 天超时扫描）与总量护栏条款接入落地销账。
 
 ## 2026-10-18（v0.2.0 → v0.3.0）
 

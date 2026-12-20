@@ -24,7 +24,7 @@
 模板集版本戳：写 .code-workspace 时计算 workspace-code-setting/ 全部模板文件的
 sha256 前 16 位存入 _templateHash 字段；--check 比对产物戳与当前模板集 hash 检出落后任务。
 
---story 接受任务目录名（在五类任务根目录 story/case/tech/research/workspace-optimize
+--story 接受任务目录名（在四类任务根目录 story/case/research/workspace-optimize
 中自动定位，唯一命中即用；零或多命中报错）或显式 `<根>/<目录名>`。
 
 folder path 用 os.path.relpath 相对输出位置计算，故无论放哪都正确。.code-workspace
@@ -41,7 +41,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8')
 
 WORKTREES_ROOT = 'src/.worktrees'
-STORY_ROOTS = ['story', 'case', 'tech', 'research', 'workspace-optimize']
+STORY_ROOTS = ['story', 'case', 'research', 'workspace-optimize']
 SETTINGS_TEMPLATE = 'workspace-code-setting/setting-example.json'
 LANDING_CARD_TEMPLATE = 'workspace-code-setting/landing-card.md'
 GIT_FLOWS_FILE = 'workspace-code-setting/git-flows.yaml'
@@ -59,7 +59,7 @@ def count_worktrees(task_dir: Path) -> int:
 
 
 def resolve_story_dir(root: Path, story: str):
-    """--story 解析：显式 `<根>/<目录名>` 直接用；裸目录名在五根中定位（唯一命中）。"""
+    """--story 解析：显式 `<根>/<目录名>` 直接用；裸目录名在四根中定位（唯一命中）。"""
     if '/' in story:
         d = root / story
         return d if d.is_dir() else None
@@ -68,7 +68,7 @@ def resolve_story_dir(root: Path, story: str):
 
 
 def iter_story_workspaces(root: Path):
-    """遍历五根下所有 dev-*.code-workspace 产物；yield (workspace 文件 Path)。"""
+    """遍历四根下所有 dev-*.code-workspace 产物；yield (workspace 文件 Path)。"""
     for r in STORY_ROOTS:
         yield from sorted((root / r).glob('*/dev-*.code-workspace'))
 
@@ -267,6 +267,12 @@ def generate(root: Path, task: str, story: str, depth: int, card_only: bool, no_
         workspace['settings']['git.repositoryScanMaxDepth'] = depth
     else:
         workspace['settings'].setdefault('git.repositoryScanMaxDepth', 4)
+    # 生成器注入项（机器相关，不进模板——换机/迁移后重跑即重新对齐）：
+    # git.ignoredRepositories 彻底屏蔽主仓进任务窗口 SCM——openRepositoryInParentFolders:"never"
+    # 只阻止自动打开/询问，父仓仍被「停放」并进 SCM 列示，且会话窗口与 globalState 记忆
+    # （曾对父仓点过「是」）两条路径可绕过 never；ignoredRepositories 在 git 扩展 openRepository
+    # 内先于全部分支短路（不开、不停放、不列示）。路径与仓库根等值比较（大小写/斜杠不敏感）。
+    workspace['settings']['git.ignoredRepositories'] = [str(root.resolve())]
     workspace['_templateHash'] = template_hash(root)
     workspace['_flow'] = sel_flow
 
@@ -327,11 +333,11 @@ def check_templates(root: Path) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--task', default='', help='task id（--all/--check 时忽略）；产物 = dev-<task>.code-workspace')
-    ap.add_argument('--story', default='', help='任务目录名（五类任务根下自动定位，或显式 `<根>/<目录名>`）；产物落在该目录（code-workspace + 着陆卡 AGENTS.md + env 铺装）')
+    ap.add_argument('--story', default='', help='任务目录名（四类任务根下自动定位，或显式 `<根>/<目录名>`）；产物落在该目录（code-workspace + 着陆卡 AGENTS.md + env 铺装）')
     ap.add_argument('--root', default='.', help='workspace root (default: cwd)')
     ap.add_argument('--depth', type=int, default=None, help='repositoryScanMaxDepth（不传 = 模板值，模板缺失时 4；显式传入则覆盖模板——多级 namespace 可调大）')
     ap.add_argument('--card-only', action='store_true', help='只生成/刷新着陆卡，不动 .code-workspace、不铺 env（手工雕琢过 folder/settings 的存量工作区用这个补卡）')
-    ap.add_argument('--all', action='store_true', help='批量刷新：扫描五类任务根下所有 dev-*.code-workspace 已存在的任务，逐个重生成（改模板/改 env 映射后全局生效）；保持各任务 _flow 选择，可配 --card-only 只全量补卡')
+    ap.add_argument('--all', action='store_true', help='批量刷新：扫描四类任务根下所有 dev-*.code-workspace 已存在的任务，逐个重生成（改模板/改 env 映射后全局生效）；保持各任务 _flow 选择，可配 --card-only 只全量补卡')
     ap.add_argument('--flow', default='', help='显式选择 git flow（git-flows.yaml 的 flow id；不传 = 产物 _flow 或 yaml default，默认 centralized）')
     ap.add_argument('--check', action='store_true', help='模板状态检测（只读）：比对产物 _templateHash 与当前模板集，输出落后清单；有落后退出码 1')
     ap.add_argument('--no-env', action='store_true', help='跳过 env 文件铺装')

@@ -16,14 +16,17 @@
 """
 
 import argparse
+import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
 INDEX_PATH = Path(__file__).resolve().parent.parent / "exps" / "INDEX.md"
+LOG_PATH = Path(__file__).resolve().parent / "exp-lookup-queries.log"  # 不进 git（.gitignore 排除）
 
 # 噪声词：错误文本高频但无判别力（形态普查：错误族实测提取后过滤）
 STOPWORDS = {
@@ -139,6 +142,7 @@ def main() -> int:
     ap.add_argument("--scene", default="", help="按场景列过滤（build/install/release/migrate/push 开放集）")
     ap.add_argument("--top", type=int, default=8)
     ap.add_argument("--self-test", action="store_true", help="真值对数：已知查询必中已知条目")
+    ap.add_argument("--no-log", action="store_true", help="跳过查询日志（.tools/exp-lookup-queries.log，消费验证数据源）")
     args = ap.parse_args()
 
     if args.self_test:
@@ -175,6 +179,20 @@ def main() -> int:
     if health:
         print(health)
     results = lookup(text, scene=args.scene, top=args.top)
+    if not args.no_log:
+        # 轻量查询日志（消费验证数据源）：阶段回顾看命中分布，长期零命中条目进复核/归档
+        # 候选；零命中也记（INDEX 缺词信号）。文件不进 git（.gitignore）。
+        try:
+            with open(LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(json.dumps({
+                    "ts": datetime.now().isoformat(timespec="seconds"),
+                    "query": text[:200],
+                    "scene": args.scene,
+                    "hits": len(results),
+                    "files": [r["file"] for _, r in results],
+                }, ensure_ascii=False) + "\n")
+        except OSError:
+            pass  # 日志失败不阻断检索主流程
     if not results:
         print("零命中（≠ 无相关条目——先以同特征词查 notes/INDEX.md，判型收编后知识常驻 notes；双库零命中才是 INDEX 缺词信号：确认无既有可并后，把本次现象词反哺相关条目关键词或新条目）")
         return 1

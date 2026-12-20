@@ -1,6 +1,6 @@
 ---
 created-at: 2026-08-30
-updated-at: 2026-10-18
+updated-at: 2026-11-29
 type: worktree 细则真源（三视图 / feature 分支 / 路径 / 着陆卡 / 清理）
 ---
 
@@ -24,6 +24,19 @@ type: worktree 细则真源（三视图 / feature 分支 / 路径 / 着陆卡 / 
 2. 同仓多任务并行需分支隔离。
 
 创建前先 `fetch`/`pull` 并确认开发分支远端存在，**落后于主分支先合并好再建**；任务中途基座漂移（远端有新提交）→ 提交前 `stash → ff-only 同步 → pop`。
+
+feature 隔离形态建 worktree 用 `--no-track`，防止 git 把远端起点设成 upstream——分支一旦跟踪开发分支，一句手滑的 `git pull` 就会把开发分支的提交快进进 feature 分支，破坏审查边界。建完跑两条自检：
+
+```bash
+git -C src/<namespace>/<repo> worktree add --no-track -b feature/<type>-<日期>-<short-desc> \
+  src/.worktrees/<task>/<namespace>/<repo> origin/<开发分支>
+
+# 自检：第一条应报错（无 upstream），第二条应为 0
+git -C src/.worktrees/<task>/<namespace>/<repo> rev-parse --abbrev-ref @{u}
+git -C src/.worktrees/<task>/<namespace>/<repo> rev-list --count origin/<开发分支>..HEAD
+```
+
+主模型不变：development worktree 默认直接检出开发分支，`--no-track` 只用于上面两场景。人类自助版命令见 [HUMAN.md](../../../../HUMAN.md) §3.2。
 
 ## 路径与 MAX_PATH
 

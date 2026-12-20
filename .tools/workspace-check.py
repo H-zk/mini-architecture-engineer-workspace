@@ -78,7 +78,6 @@ TASK_SKILL = {
     "workspace-optimize": ".agents/skills/workspace-ops/SKILL.md",
     "story": ".agents/skills/feat-plan-research/SKILL.md",
     "case": ".agents/skills/case-troubleshoot/SKILL.md",
-    "tech": ".agents/skills/tech-consult/SKILL.md",
     "research": ".agents/skills/research-survey/SKILL.md",
 }
 
@@ -88,12 +87,11 @@ LEGACY_EXEMPT_TASKS = set()
 # 正式产物门禁（per-status 下放，按类型声明；语义见对应 skill Lifecycle / Outputs）：
 #   value = 从哪个状态起强制（按 skill states: 声明顺序比较）；None = 全程强制（立项即建）。
 #   story：plan.md 从 编码中 起（编码必须有已确认 plan）、review.md 从 审核中 起（交付三件套）；
-#   两态标签（case/tech/research/workspace-optimize）正式交付物在 已完成 强制，进行中不强迫。
+#   两态标签（case/research/workspace-optimize）正式交付物在 已完成 强制，进行中不强迫。
 TASK_REQUIRED = {
     "workspace-optimize": {"README.md": None, "CURRENT.md": None},
     "story": {"README.md": None, "CURRENT.md": None, "plan.md": "编码中", "review.md": "审核中"},
     "case": {"README.md": None, "CURRENT.md": None, "analysis.md": "已完成", "conclusion.md": "已完成"},
-    "tech": {"README.md": None, "CURRENT.md": None, "answer.md": "已完成"},
     "research": {"README.md": None, "CURRENT.md": None, "report.md": "已完成", "refs.md": "已完成"},
 }
 
@@ -140,12 +138,11 @@ PER_STATUS_RULES = {
         "已完成": (False, True, False),
     },
     "case": {"进行中": (True, False, True), "已完成": (False, True, False)},
-    "tech": {"进行中": (True, False, True), "已完成": (False, True, False)},
     "research": {"进行中": (True, False, True), "已完成": (False, True, False)},
     "workspace-optimize": {"进行中": (True, False, True), "已完成": (False, True, False)},
 }
 
-# feat（story）next 受控菜单（NEXT_MENU）：token 级校验 = per-status 必填/必无
+# feat（story）next 受控菜单（NEXT_MENU，B19 兑现）：token 级校验 = per-status 必填/必无
 # 规则的取值细化——无参 token 全字匹配；带参 token（param 集）用 `:` 后缀跟摘要且参数非空
 #（裸冒号 = next 未明确）。真源 = feat-plan-research SKILL「next/blocker 约定」节，
 # 菜单变更时同步本表；`已完成`（next 必无）由 PER_STATUS_RULES 覆盖、不入本表。
@@ -160,7 +157,7 @@ _STATES_CACHE = {}
 
 # 哪些任务类型的「已完成」需要 review 事件（frontmatter review 字段或正文 review: 行）：
 #   workspace-optimize = 完成确认留痕（review: passed，见 workspace-ops skill Lifecycle）。
-#   业务标签（story/case/tech/research）不需要——操作者完成确认记 CURRENT 历史正文一句，
+#   业务标签（story/case/research）不需要——操作者完成确认记 CURRENT 历史正文一句，
 #   不写 review: 事件（WORKFLOW §2.6 状态机通用协议第 6 条：review: 事件仅 #workspace-optimize 使用）。
 REVIEW_EVENT_REQUIRED = {"workspace-optimize"}
 
@@ -368,7 +365,7 @@ PROTOCOL_FINGERPRINTS = [
     "翻回 + 留痕收场后本会话结束",
     "增补工作**新会话**进行",
     "迭代末回顾归档后硬截止",
-    "`sprint-version` 保留立项值不随 reopen 改",
+    "reopen 跨迭代边界视同掉落、按 §2.7 掉落规则改标",
     "`review:` 事件仅 `#workspace-optimize` 使用",
     "沉淀只问新产出",
 ]
@@ -444,7 +441,7 @@ def check_task_current(task_dir, task_rel, errors, warnings):
         if not blocker_allowed and not _is_empty(blocker):
             errors.append(f"{task_rel}: {status} blocker 必须为无（等待语义进 next/进度正文，见 skill Lifecycle）")
 
-    # feat next 受控菜单 token 级校验：越界取值按 SKILL 约定视同 next 未明确，error
+    # feat next 受控菜单 token 级校验（B19）：越界取值按 SKILL 约定视同 next 未明确，error
     if task_type == "story" and status in NEXT_MENU and not _is_empty(next_v):
         fixed, param = NEXT_MENU[status]
         norm = next_v.replace("：", ":")  # 宽容全角冒号（中文输入习惯），统一按半角判
@@ -480,7 +477,7 @@ def check_task_current(task_dir, task_rel, errors, warnings):
     if status == "已完成" and task_type in REVIEW_EVENT_REQUIRED:
         # review 事件（操作者完成确认留痕）：口径 = passed / legacy-exempt；
         # not-applicable 已下线（统一口径：passed / legacy-exempt）。
-        # 仅 workspace-optimize 需要——业务标签（story/case/tech/research）的操作者完成
+        # 仅 workspace-optimize 需要——业务标签（story/case/research）的操作者完成
         # 确认记 CURRENT 历史正文一句，不写 review: 事件（WORKFLOW §2.6 状态机通用协议第 6 条）。
         review_fm = data.get("review", "")
         has_review = bool(re.search(r"(passed|legacy-exempt)", review_fm)) or \
@@ -736,6 +733,175 @@ def check_security(errors, warnings):
                 pass
 
 
+# ─── 经验台账-INDEX 计数同步（kbindex 分区 · TRIGGERS 同步，WORKFLOW §2.4「后批接入」兑现）───
+#
+# 口径：确认计数 = TRIGGERS.md 台账「确认」状态行数 + 1（首次沉淀不记行）；
+# 计数 ≥2 未标候选 / ≥3 未毕业 → 毕业滞留 warning 点名（出口 gate 机检面）；
+# 场景列枚举 = INDEX 头部开放集（扩展经阶段回顾后同步 _EXP_SCENE_ENUM）。
+# warning 档、命中 ≠ 违规；只全量跑（--task/--staged 不跑）。
+
+_EXP_TRIGGERS_PATH_RE = re.compile(r"(?:tooling|workflow)/[A-Za-z0-9-]+\.md")
+_EXP_SCENE_ENUM = {"build", "install", "release", "migrate", "push"}
+
+
+def check_exps_triggers_sync(warnings):
+    """台账-INDEX 计数同步 + 场景列枚举（口径见上方分区注释）。"""
+    index_rows = {}
+    index_path = ROOT / "exps" / "INDEX.md"
+    if not index_path.exists():
+        return
+    for line in index_path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cols = [c.strip() for c in re.split(r"(?<!\\)\|", line)]
+        if len(cols) < 8 or cols[1] == "标题" or set(cols[2]) <= {"-", " "}:
+            continue
+        index_rows[cols[5]] = cols[6]
+        if cols[4] and cols[4] not in _EXP_SCENE_ENUM:
+            warnings.append(
+                f"kbindex: exps/INDEX.md 场景列值「{cols[4]}」不在枚举集 {sorted(_EXP_SCENE_ENUM)}"
+                "（扩展经阶段回顾后同步 _EXP_SCENE_ENUM）"
+            )
+
+    trig_path = ROOT / "exps" / "TRIGGERS.md"
+    if not trig_path.exists():
+        return
+    counts = {}
+    for line in trig_path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cols = [c.strip() for c in re.split(r"(?<!\\)\|", line)]
+        if len(cols) < 6 or cols[1] == "日期" or set(cols[2]) <= {"-", " "}:
+            continue
+        status = cols[5] if len(cols) > 5 else ""
+        if "确认" not in status or "剔除" in status:
+            continue
+        refs = _EXP_TRIGGERS_PATH_RE.findall(cols[2])
+        if len(refs) == 1:
+            counts[refs[0]] = counts.get(refs[0], 0) + 1
+    counts = {f: n + 1 for f, n in counts.items()}  # 累计 = 台账行数 + 首次沉淀（首次不记行，WORKFLOW §2.4 口径）
+    for f, n in sorted(counts.items()):
+        dest = index_rows.get(f)
+        if n >= 2 and not (dest and ("候选" in dest or "毕业" in dest)):
+            warnings.append(
+                f"kbindex: exps/TRIGGERS.md 条目 {f} 确认计数 {n} ≥ 2 但 INDEX「毕业去向」未标候选/毕业"
+                "（毕业滞留点名，WORKFLOW §2.4 出口 gate）"
+            )
+    # 双向对账（反向超标）：INDEX 标记与台账计数的冲突抓跳步
+    for f, dest in sorted(index_rows.items()):
+        if "已毕业" in dest:
+            warnings.append(
+                f"kbindex: exps/INDEX.md 条目 {f} 标「已毕业」但行仍驻主表——毕业落地须移行"
+                "（移出主表 + ARCHIVE_INDEX 记行 + CHANGELOG 记条；教训级部分毕业不标条目行）"
+            )
+            if "特批" not in dest and counts.get(f, 0) < 3:
+                warnings.append(
+                    f"kbindex: exps/INDEX.md 条目 {f} 标「已毕业」但台账确认计数 {counts.get(f, 0)} < 3"
+                    "（候选级应为「候选…待 A 段复核」；即时通道/操作者特批须注明）"
+                )
+        elif "候选" in dest and counts.get(f, 0) >= 3:
+            warnings.append(
+                f"kbindex: exps/INDEX.md 条目 {f} 标「候选」但台账确认计数 {counts.get(f, 0)} ≥ 3"
+                "——必毕业阈值已到（WORKFLOW §2.4 计数通道）"
+            )
+
+
+# ─── 待验证项可自执行残留（selfverify 分区，归因门禁三件之一）───────────────
+#
+# 真源：AGENTS「主动补全①·待验证项同判」+ case-troubleshoot 完成前证据门禁（前提 = 待验证项均非可自执行动作）。
+# 范围：case 任务 conclusion.md「## 待验证项」节（至下一个 ## 二级标题止）；无该节跳过。
+# 双层：layer A（error）= 恒可自执行动作词形（源码未读 / 待 clone / 锚点未回源类），
+#   无合法外部化形态，仅负向守卫豁免（命中词前紧邻 无/零/已 跳过——防「无未回源锚点」类收口陈述误伤）；
+#   layer B（warning）= 待定位/待计量等条件可自执行词形，行内含真外部标记词或负向守卫时跳过。
+# 行内 code span 剥离（词形在 code span 里是 meta 提及非使用）。
+
+_SELFVERIFY_CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
+_SELFVERIFY_LAYER_A = [
+    (re.compile(r"源码未读|未读源码|待读源码|源码待读|代码待确认|源码未核对"), "源码未读类"),
+    (re.compile(r"待\s?clone|仓未\s?clone|未\s?clone"), "待 clone 类"),
+    (re.compile(r"待回源|未回源"), "锚点未回源类"),
+]
+_SELFVERIFY_LAYER_B_RE = re.compile(r"待定位|未定位|待计量|未计量|待查库|待调接口")
+_SELFVERIFY_EXTERNAL = ("真外部", "需运维", "需产研", "等客户", "待客户", "等外部", "外部确认", "需授权")
+_SELFVERIFY_NEG_GUARD = re.compile(r"(无|零|已)\s*$")
+SELFVERIFY_WHITELIST = []  # 路径前缀正则，首版为空、误报积累后再加
+
+
+def _selfverify_hits(errors, warnings, rel, text):
+    """单文件 selfverify 检测：定位「## 待验证项」节，逐行双层词形匹配。"""
+    lines = text.splitlines()
+    start = None
+    for i, l in enumerate(lines):
+        if l.strip() == "## 待验证项":
+            start = i
+            break
+    if start is None:
+        return
+    in_fence = False
+    for i in range(start + 1, len(lines)):
+        s = lines[i].strip()
+        if s.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if s.startswith("## "):  # 下一二级标题 = 节结束
+            break
+        if not s:
+            continue
+        if any(re.match(w, rel) for w in SELFVERIFY_WHITELIST):
+            continue
+        l = _SELFVERIFY_CODE_SPAN_RE.sub("", lines[i])
+        a_hits = [
+            (m, label)
+            for pat, label in _SELFVERIFY_LAYER_A
+            for m in pat.finditer(l)
+            if not _SELFVERIFY_NEG_GUARD.search(l[: m.start()])
+        ]
+        if a_hits:
+            errors.append(
+                f"selfverify 分区: {rel} 待验证项含可自执行动作残留"
+                f"「{'、'.join(dict.fromkeys(label for _, label in a_hits))}」"
+                f"（:{i + 1}）——按「待验证项同判」先执行再收口"
+            )
+            continue
+        for m in _SELFVERIFY_LAYER_B_RE.finditer(l):
+            prefix = l[: m.start()]
+            if _SELFVERIFY_NEG_GUARD.search(prefix):
+                continue
+            if any(w in l for w in _SELFVERIFY_EXTERNAL):
+                continue
+            warnings.append(
+                f"待验证残留: {rel} 待验证项含条件可自执行措辞「{m.group(0)}」"
+                f"（:{i + 1}）——确认是否真外部阻塞，可执行则先执行"
+            )
+            break
+
+
+def check_selfverify_pending(errors, warnings, files=None):
+    """case 任务 conclusion.md「## 待验证项」可自执行残留双层机检。
+    files=None → 全量扫 case/*/conclusion.md；--task/--staged 传聚焦路径集。"""
+    if files is not None:
+        rels = [r for r in files if r.replace("\\", "/").endswith("conclusion.md")]
+    else:
+        case_root = ROOT / "case"
+        rels = [
+            f"case/{d.name}/conclusion.md"
+            for d in sorted(case_root.iterdir())
+            if d.is_dir() and not d.name.startswith(".")
+            and (d / "conclusion.md").is_file()
+        ] if case_root.is_dir() else []
+    for rel in rels:
+        p = ROOT / rel
+        if not p.is_file():
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        _selfverify_hits(errors, warnings, rel, text)
+
+
 # ─── temp 卫生 ─────────────────────────────────────────────────────
 
 def check_temp(errors, warnings):
@@ -746,7 +912,7 @@ def check_temp(errors, warnings):
     if not temp_dir.exists():
         return
     allowed = {"README.md", "todo.md"}  # 常驻例外：README 说明 + todo.md 操作者待办
-    task_prefixes = ("feat-", "case-", "tech-", "research-", "task-")  # 任务 id 前缀（WORKFLOW §1.1）
+    task_prefixes = ("feat-", "case-", "research-", "task-")  # 任务 id 前缀（WORKFLOW §1.1）
     for entry in sorted(temp_dir.iterdir()):
         if entry.name in allowed:
             continue
@@ -827,8 +993,9 @@ def check_task_worktrees(task_path, warnings):
 
 # ─── 登记完整性（入口真源须引用实际存在的实体；warning 档）──────────
 #
-# 防线：机制实例落地后入口真源失同步（历史两实例均靠操作者手动指出后才机器化）。
-# 机器可判定优先于清单与自觉（坑条目三档判据）：
+# 防线：机制实例落地后入口真源失同步（2026-08-30 两实例：snapshots/ 落地
+# 而 position/README 对比体系节未挂、快照「首次回顾时启用」状态句过时——
+# 均靠操作者手动指出）。机器可判定优先于清单与自觉（坑条目三档判据）：
 # 目录存在但入口真源零提及 = 孤儿 → warning，下次 check 自动浮出。
 
 # 顶层目录豁免：工具/环境/隐藏目录（不属 README/AGENTS 目录表管辖）
@@ -900,8 +1067,8 @@ MDLINT_LINE_RE = re.compile(
 )
 
 # markdownlint 违规进 errors 还是 warnings（True=errors 阻塞；False=warnings 不阻塞）。
-# 已转正 True（前置满足：原范围存量违规清零）。
-# 同批扩入 `.agents/skills/**`——自有 skill 存量违规已清
+# 2026-08-29 转正 True（同步批次落地；前置已满足：原范围存量违规清零）。
+# 同日 B6 落地：`.agents/skills/**` 扩入 MDLINT_SCOPES——自有 skill 存量 121 处已清
 #（agents-md-refiner / knowledge-base：--fix 格式修复 + 裸围栏语言标注 + 嵌套列表校正）。
 MDLINT_AS_ERROR = True
 
@@ -921,7 +1088,7 @@ MDLINT_MIN_NODE_MAJOR = 20
 # VSCode 扩展 v0.62.1 实时 lint 也不读 → 已删除该文件）。workspace-check 是唯一忽略控制点。
 # 排除：src/（独立 repo）、.agents/commands（薄路由随 skill 正文维护）、temp/、
 # retrospectives/、workspace-grills/（历史冻结）、各 dot 配置目录。
-# .agents/skills：自有 skill 检；vendor skill 豁免见 _vendor_skill_dirs。
+# .agents/skills：自有 skill 检（B6，2026-08-29 扩入）；vendor skill 豁免见 _vendor_skill_dirs。
 MDLINT_SCOPES = [
     "*.md",
     ".agents/skills/**/*.md",
@@ -930,7 +1097,6 @@ MDLINT_SCOPES = [
     "workspace-optimize/**/*.md",
     "case/**/*.md",
     "story/**/*.md",
-    "tech/**/*.md",
     "research/**/*.md",
     "reference/**/*.md",
 ]
@@ -1059,7 +1225,7 @@ def check_markdownlint(errors, warnings, scope=None, files=None):
         bucket.append(f"{tag}: {f}:{ln} {rule} {msg}")
 
 
-# ─── 登记对源侧一致性（实现外置 _registration_check.py）──────────
+# ─── 登记对源侧一致性（B2③；实现外置 _registration_check.py）──────────
 #
 # 分区实现必然引用构建脚本文件名，内联会构成开源产物残留词——独立成模块，
 # 构建时随元工序配套移除；缺席即 no-op（开源产物态无构建管线，分区自动下线）。
@@ -1084,7 +1250,7 @@ except ImportError:
 #   ④ 例外条款括号嵌套（（）与 () 合计）≥3 层（「例外之例外之例外」形态）
 # 范围：WORKFLOW/AGENTS/BACKLOG + 根一层目录 INDEX.md（含 .tools）+ .agents/skills/INDEX.md
 # + 自有 skill SKILL.md（vendor 豁免复用 _vendor_skill_dirs，本体不改不检）+ 活跃任务产物
-# （五任务根非 archive 目录内 *.md；归档不占上下文不扫，run-*/evals-run* 冻结快照不回改、
+# （四任务根非 archive 目录内 *.md；归档不占上下文不扫，run-*/evals-run* 冻结快照不回改、
 # 同不检）。frontmatter（首对 --- 之间）与围栏代码块跳过：description 是 YAML 单串不可拆、
 # 代码行非散文。触发信号（连续两期新增/修改段落超阈值）→ 升 error 档。
 
@@ -1142,9 +1308,7 @@ _PLAIN_STRUCTURAL = ("#", "|", ">", "-", "*", "+")
 
 
 def _para_is_structural(s):
-    return s.startswith(_PLAIN_STRUCTURAL) or (
-        len(s) > 2 and s[0].isdigit() and s[1] in ".）)"
-    )
+    return s.startswith(_PLAIN_STRUCTURAL) or bool(re.match(r"\d+[.）)]", s))
 
 
 def check_doc_plainness(warnings, files=None):
@@ -1287,7 +1451,7 @@ def check_staged_tasks(rel_paths, errors, warnings):
 
 def main():
     ap = argparse.ArgumentParser(description="工作区一致性只读检查")
-    ap.add_argument("--section", choices=["all", "tasks", "security", "versions", "temp", "worktrees", "skills", "markdownlint", "registration", "plainness", "coverage", "links", "protocols"],
+    ap.add_argument("--section", choices=["all", "tasks", "security", "versions", "temp", "worktrees", "skills", "markdownlint", "registration", "plainness", "coverage", "links", "protocols", "kbindex", "selfverify"],
                     default="all", help="只检查某个分区")
     ap.add_argument("--task", metavar="REL", default=None,
                     help="限定到单个任务目录（如 workspace-optimize/task-2026-08-11-xxx）；只跑 tasks(schema+产物) + markdownlint，跳过全局检查")
@@ -1323,6 +1487,8 @@ def main():
             # links / 密钥与危险模式（按文件聚焦）
             check_staged_links(existing, warnings)
             check_staged_security(staged, errors)
+            # selfverify：暂存集内 conclusion.md 按文件查（case 收尾违禁措辞拦在 commit 前）
+            check_selfverify_pending(errors, warnings, files=existing)
             # 平实度：暂集内机制文档按文件查（口径与全量 plainness 分区一致，warning 档）
             pl_files = [rel for rel in existing if rel in set(_plainness_targets())]
             if pl_files:
@@ -1374,9 +1540,15 @@ def main():
                 )
             # worktree 自查：只查该任务 md 引用的 src/.worktrees/<组>（不带历史任务组噪音）
             check_task_worktrees(task_path, warnings)
-            # temp 自查：收尾聚焦模式同查全局 temp 残留
+            # temp 自查（B2①，2026-08-29 接入）：收尾聚焦模式同查全局 temp 残留
             #（任务自产 temp 是常态残留源，收尾即拦；与 worktrees 批次二对称补齐）
             check_temp(errors, warnings)
+            # selfverify 聚焦（case 收尾违禁措辞拦在收口前）：该任务 conclusion.md 按文件查
+            check_selfverify_pending(
+                errors, warnings,
+                files=[str((task_path / "conclusion.md").relative_to(ROOT)).replace("\\", "/")]
+                if (task_path / "conclusion.md").is_file() else [],
+            )
     else:
         if args.section in ("all", "versions"):
             check_versions(errors)
@@ -1400,6 +1572,10 @@ def main():
             check_doc_plainness(warnings)
         if args.section in ("all", "coverage"):
             check_registry_coverage(errors, warnings)
+        if args.section in ("all", "kbindex"):
+            check_exps_triggers_sync(warnings)
+        if args.section in ("all", "selfverify"):
+            check_selfverify_pending(errors, warnings)
         if args.section in ("all", "links"):
             check_md_links(errors, warnings)
         if args.section in ("all", "protocols"):

@@ -33,7 +33,7 @@ CODEGRAPH_TELEMETRY=0 npx -y @colbymchenry/codegraph@1.6.0 <command>
 | 谁调用了 X | `callers <symbol>` |
 | X 调了谁 | `callees <symbol>` |
 | 改 X 的影响面 | `impact <symbol>` |
-| 改动影响的测试 | `affected [files...]` |
+| 改动影响的测试 | `affected [files...]`（支持 `git diff --name-only \| codegraph affected --stdin`；`--stdin` 旗标未实测，首次使用时验证） |
 | 看 indexed 文件结构 | `files` |
 | 构建任务上下文 | `context <task>` |
 | 作为 MCP server | `codegraph serve` |

@@ -14,8 +14,4 @@
 
 ## 校验
 
-`python .tools/workspace-check.py --section temp` 扫描规则外残留并告警（规则内形态不报：`README.md`/`todo.md` 白名单、`temp/<任务id>/` 任务关联目录）。
-
-## 当前内容
-
-（用完即清——详见 [WORKFLOW.md §7](../WORKFLOW.md)）
+`python .tools/workspace-check.py --section temp` 扫描规则外残留并告警（规则内形态不报：`README.md`/`todo.md` 白名单、`temp/<任务id>/` 任务关联目录）——现存目录以该输出为准，不在本文件维护动态清单（易变状态不落真源）。
